@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedQueue AI — ED Patient Flow Dashboard</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+  header{padding:16px 24px;background:#1e293b}
+  h1{margin:0;font-size:22px} .sub{color:#94a3b8;font-size:13px;margin-top:4px}
+  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;padding:16px}
+  .card{background:#1e293b;border-radius:12px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:16px;color:#7dd3fc}
+  .big{font-size:34px;font-weight:700}
+  .row{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}
+  .alert{background:#7f1d1d;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+  .ok{background:#14532d}
+  label{font-size:13px;display:block;margin-top:10px}
+  input[type=range]{width:100%}
+  button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;margin-top:12px}
+  canvas{width:100%;height:180px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:4px 6px;border-bottom:1px solid #334155;text-align:left}
+  .note{color:#94a3b8;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MedQueue AI — Emergency Department Patient Flow</h1>
+  <div class="sub">Simulated live demo · acuity priority is never overridden by ML ·
+  recommendations require staff approval · clock <span id="clock">--:--</span></div>
+</header>
+<main>
+  <section class="card"><h2>Queue now</h2>
+    <div class="big" id="queueTotal">–</div><div class="note">patients waiting for treatment</div>
+    <div id="queueByAcuity"></div>
+    <div class="row"><span>In treatment / beds occupied</span><b id="beds">–</b></div>
+    <div class="row"><span>Doctors / nurses on</span><b id="staff">–</b></div>
+    <div class="row"><span>Treated today</span><b id="treated">–</b></div>
+    <div class="row"><span>Left without being seen today</span><b id="lwbs">–</b></div>
+  </section>
+  <section class="card"><h2>Bottleneck alerts</h2><div id="alerts"></div>
+    <h2 style="margin-top:18px">Predicted wait for a new patient</h2>
+    <div id="waitTable"></div>
+  </section>
+  <section class="card"><h2>Next 12 hours — arrival forecast</h2>
+    <canvas id="forecastChart" width="640" height="360"></canvas>
+    <div class="note" id="forecastSource"></div>
+  </section>
+  <section class="card"><h2>What-if simulation</h2>
+    <label>Doctors: <b id="dVal">8</b><input type="range" id="doctors" min="4" max="14" value="8"></label>
+    <label>Nurses: <b id="nVal">6</b><input type="range" id="nurses" min="3" max="12" value="6"></label>
+    <label>Beds: <b id="bVal">30</b><input type="range" id="bedsSlider" min="15" max="50" value="30"></label>
+    <label>Surge multiplier: <b id="sVal">1.0</b><input type="range" id="surge" min="0.5" max="2.5" step="0.1" value="1"></label>
+    <button id="runWhatif">Re-run simulation</button>
+    <div id="whatifOut" style="margin-top:10px"></div>
+  </section>
+  <section class="card"><h2>Optimisation recommendation</h2><div id="optOut">Loading…</div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function getJSON(url){ const r = await fetch(url); return r.json(); }
+async function refreshState(){
+  const s = await getJSON('/api/state');
+  $('clock').textContent = s.simulated_clock;
+  $('queueTotal').textContent = s.queue_total;
+  $('queueByAcuity').innerHTML = Object.entries(s.queue_by_acuity)
+    .map(([a,n])=>`<div class="row"><span>Acuity ${a}</span><b>${n}</b></div>`).join('');
+  $('beds').textContent = `${s.beds_occupied} / ${s.beds_total}`;
+  $('staff').textContent = `${s.doctors_on} / ${s.nurses_on}`;
+  $('treated').textContent = s.treated_today;
+  $('lwbs').textContent = s.lwbs_today;
+  $('alerts').innerHTML = s.alerts.map(a=>
+    `<div class="alert ${a.startsWith('No bottleneck')?'ok':''}">${a}</div>`).join('');
+}
+async function refreshWaits(){
+  let rows = '<table><tr><th>Acuity</th><th>Predicted wait</th><th>10–90% range</th></tr>';
+  for (let a=1;a<=5;a++){
+    const w = await getJSON('/api/predict-wait?acuity='+a);
+    rows += `<tr><td>${a}</td><td>${w.predicted_wait_min} min</td><td>${w.interval_10_90_min[0]}–${w.interval_10_90_min[1]} min</td></tr>`;
+  }
+  $('waitTable').innerHTML = rows + '</table>';
+}
+async function refreshForecast(){
+  const f = await getJSON('/api/forecast?hours=12');
+  $('forecastSource').textContent = 'Source: ' + f.source;
+  const c = $('forecastChart'), ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  const data = f.forecast, max = Math.max(...data.map(d=>d.predicted_arrivals),1);
+  const bw = c.width/data.length;
+  data.forEach((d,i)=>{
+    const h = (d.predicted_arrivals/max)*(c.height-50);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(i*bw+4, c.height-30-h, bw-8, h);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '11px system-ui'; ctx.textAlign='center';
+    ctx.fillText(d.predicted_arrivals, i*bw+bw/2, c.height-35-h);
+    ctx.fillText(d.time.slice(4), i*bw+bw/2, c.height-12);
+  });
+}
+async function refreshOpt(){
+  const o = await getJSON('/api/optimization');
+  if (o.error){ $('optOut').textContent = o.error; return; }
+  const b=o.baseline, r=o.recommended;
+  $('optOut').innerHTML =
+   `<table><tr><th></th><th>Baseline</th><th>Recommended</th></tr>
+    <tr><td>Doctors/nurses/beds</td><td>${b.doctors}/${b.nurses}/${b.beds}</td><td><b>${r.doctors}/${r.nurses}/${r.beds}</b></td></tr>
+    <tr><td>Within-acuity policy</td><td>${b.policy}</td><td>${r.policy}</td></tr>
+    <tr><td>Mean wait</td><td>${b.mean_wait_min.toFixed(1)} min</td><td>${r.mean_wait_min.toFixed(1)} min</td></tr>
+    <tr><td>p90 wait</td><td>${b.p90_wait_min.toFixed(1)} min</td><td>${r.p90_wait_min.toFixed(1)} min</td></tr>
+    <tr><td>LWBS</td><td>${(100*b.lwbs_rate).toFixed(2)}%</td><td>${(100*r.lwbs_rate).toFixed(2)}%</td></tr></table>
+    <div class="note">Mean-wait change ${o.mean_wait_change_pct_vs_baseline.toFixed(1)}% in simulation on identical arrival streams.</div>`;
+}
+for (const [id,out] of [['doctors','dVal'],['nurses','nVal'],['bedsSlider','bVal'],['surge','sVal']])
+  $(id).addEventListener('input', e=> $(out).textContent = e.target.value);
+$('runWhatif').addEventListener('click', async ()=>{
+  $('whatifOut').textContent = 'Simulating…';
+  const r = await fetch('/api/whatif',{method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({doctors:+$('doctors').value, nurses:+$('nurses').value,
+      beds:+$('bedsSlider').value, surge:+$('surge').value})});
+  const j = await r.json(), x = j.result;
+  $('whatifOut').innerHTML =
+    `<div class="row"><span>Mean wait</span><b>${x.mean_wait_min.toFixed(1)} min</b></div>
+     <div class="row"><span>p90 wait</span><b>${x.p90_wait_min.toFixed(1)} min</b></div>
+     <div class="row"><span>LWBS rate</span><b>${(100*x.lwbs_rate).toFixed(2)}%</b></div>
+     <div class="row"><span>Doctor utilisation</span><b>${(100*x.doctor_utilization).toFixed(1)}%</b></div>
+     <div class="note">${j.note}</div>`;
+});
+refreshState(); refreshWaits(); refreshForecast(); refreshOpt();
+setInterval(refreshState, 2000);
+setInterval(refreshWaits, 15000);
+</script>
+</body>
+</html>

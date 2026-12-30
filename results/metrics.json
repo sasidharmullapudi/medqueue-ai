@@ -1,0 +1,413 @@
+{
+  "generated_at": "2026-12-30T05:45:48.137210+00:00",
+  "seed": 42,
+  "mimic_demo": {
+    "source": "MIMIC-IV-ED demo v2.2 (open, PhysioNet) \u2014 calibration only",
+    "n_patients": 64,
+    "n_ed_stays": 222,
+    "acuity_mix_demo": {
+      "1": 0.087,
+      "2": 0.4686,
+      "3": 0.4348,
+      "4": 0.0097,
+      "5": 0.0
+    },
+    "acuity_mix_used_smoothed": [
+      0.0585,
+      0.3243,
+      0.4274,
+      0.1298,
+      0.06
+    ],
+    "median_los_hours_demo": 5.84,
+    "dispositions": {
+      "ADMITTED": 150,
+      "HOME": 60,
+      "TRANSFER": 5,
+      "OTHER": 2,
+      "LEFT AGAINST MEDICAL ADVICE": 2,
+      "LEFT WITHOUT BEING SEEN": 2,
+      "ELOPED": 1
+    }
+  },
+  "dataset": {
+    "days": 180,
+    "n_patients": 26354,
+    "patients_per_day": 146.4111111111111,
+    "history_lwbs_rate": 0.09683539500645064,
+    "history_mean_wait_min": 46.8626535255535
+  },
+  "arrival_forecast": {
+    "train_hours": 3321,
+    "test_hours": 831,
+    "test_start": "2026-05-30 09:00:00",
+    "baseline_mae": 2.171312306035848,
+    "baseline_rmse": 2.8043648494563373,
+    "model_mae": 2.0934050683650303,
+    "model_rmse": 2.7061417861381405,
+    "mean_hourly_arrivals_test": 6.269554753309266,
+    "selected_config": {
+      "loss": "squared_error",
+      "max_iter": "150",
+      "learning_rate": "0.05",
+      "max_leaf_nodes": "7",
+      "min_samples_leaf": "60",
+      "l2_regularization": "1.0"
+    },
+    "validation_mae": 1.8514658031824607,
+    "mae_improvement_pct": 3.5880254284125823
+  },
+  "wait_prediction": {
+    "train_patients": 19041,
+    "test_patients": 4761,
+    "test_start": "2026-05-29 13:47:49.134268900",
+    "baseline_mae_min": 49.99367263897846,
+    "model_mae_min": 25.213875703575084,
+    "model_rmse_min": 56.99664059825483,
+    "mean_actual_wait_test_min": 50.270825456836796,
+    "interval_10_90_coverage": 0.7523629489603024,
+    "interval_mean_width_min": 60.387488372725564,
+    "by_acuity": {
+      "1": {
+        "n_test": 302,
+        "mae_min": 5.708018578900703,
+        "mean_actual_wait_min": 11.314105960264902
+      },
+      "2": {
+        "n_test": 1675,
+        "mae_min": 8.32684426722622,
+        "mean_actual_wait_min": 14.929916417910448
+      },
+      "3": {
+        "n_test": 2044,
+        "mae_min": 27.871755842765257,
+        "mean_actual_wait_min": 61.42235322896281
+      },
+      "4": {
+        "n_test": 538,
+        "mae_min": 61.942689065851425,
+        "mean_actual_wait_min": 112.1875092936803
+      },
+      "5": {
+        "n_test": 202,
+        "mae_min": 69.68782577350896,
+        "mean_actual_wait_min": 123.81564356435645
+      }
+    }
+  },
+  "optimization": {
+    "evaluation_days_per_seed": 7,
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "objective_formula": "mean_wait + 0.5*p90_wait + 300*LWBS_rate + staffing_cost_per_patient",
+    "baseline": {
+      "doctors": 8,
+      "nurses": 6,
+      "beds": 30,
+      "policy": "fcfs",
+      "mean_wait_min": 29.13011834363265,
+      "mean_wait_std": 3.795372437599509,
+      "p90_wait_min": 73.2293778716788,
+      "lwbs_rate": 0.05321918715620884,
+      "doctor_utilization": 0.6483401428641324,
+      "nurse_utilization": 0.4215816262285374,
+      "bed_utilization": 0.4216647846705685,
+      "n_patients_per_run": 896.8,
+      "objective": 245.626709724283,
+      "by_acuity": {
+        "1": {
+          "mean_wait_min": 9.43083007818661,
+          "p90_wait_min": 17.216279452408006,
+          "lwbs_rate": 0.0044444444444444444
+        },
+        "2": {
+          "mean_wait_min": 12.468230899384745,
+          "p90_wait_min": 24.768722733131842,
+          "lwbs_rate": 0.014240950673197621
+        },
+        "3": {
+          "mean_wait_min": 31.173442893202196,
+          "p90_wait_min": 99.57745837410238,
+          "lwbs_rate": 0.04908193990764733
+        },
+        "4": {
+          "mean_wait_min": 63.46786094753295,
+          "p90_wait_min": 215.0335745726136,
+          "lwbs_rate": 0.12311451883631112
+        },
+        "5": {
+          "mean_wait_min": 60.399044860162256,
+          "p90_wait_min": 174.51280788194146,
+          "lwbs_rate": 0.17418123835175675
+        }
+      }
+    },
+    "recommended": {
+      "doctors": 10,
+      "nurses": 5,
+      "beds": 26,
+      "policy": "shortest_service",
+      "mean_wait_min": 13.954786658569892,
+      "mean_wait_std": 2.2786428429711867,
+      "p90_wait_min": 22.892412069090796,
+      "lwbs_rate": 0.025404412840929945,
+      "doctor_utilization": 0.5278486033146726,
+      "nurse_utilization": 0.5145224466665587,
+      "bed_utilization": 0.49787011397849595,
+      "n_patients_per_run": 896.8,
+      "objective": 209.81758862389563,
+      "by_acuity": {
+        "1": {
+          "mean_wait_min": 8.325011024577728,
+          "p90_wait_min": 14.220581792412172,
+          "lwbs_rate": 0.0044444444444444444
+        },
+        "2": {
+          "mean_wait_min": 8.911965624573018,
+          "p90_wait_min": 15.446947964240143,
+          "lwbs_rate": 0.009779034453337391
+        },
+        "3": {
+          "mean_wait_min": 13.730749002456259,
+          "p90_wait_min": 26.930922021988795,
+          "lwbs_rate": 0.02183705278752845
+        },
+        "4": {
+          "mean_wait_min": 24.951254118080225,
+          "p90_wait_min": 61.699454586973374,
+          "lwbs_rate": 0.058210822820583964
+        },
+        "5": {
+          "mean_wait_min": 24.833894338731785,
+          "p90_wait_min": 66.17432539726025,
+          "lwbs_rate": 0.07718355177005794
+        }
+      }
+    },
+    "top_5": [
+      {
+        "doctors": 10,
+        "nurses": 5,
+        "beds": 26,
+        "policy": "shortest_service",
+        "mean_wait_min": 13.954786658569892,
+        "mean_wait_std": 2.2786428429711867,
+        "p90_wait_min": 22.892412069090796,
+        "lwbs_rate": 0.025404412840929945,
+        "doctor_utilization": 0.5278486033146726,
+        "nurse_utilization": 0.5145224466665587,
+        "bed_utilization": 0.49787011397849595,
+        "n_patients_per_run": 896.8,
+        "objective": 209.81758862389563,
+        "by_acuity": {
+          "1": {
+            "mean_wait_min": 8.325011024577728,
+            "p90_wait_min": 14.220581792412172,
+            "lwbs_rate": 0.0044444444444444444
+          },
+          "2": {
+            "mean_wait_min": 8.911965624573018,
+            "p90_wait_min": 15.446947964240143,
+            "lwbs_rate": 0.009779034453337391
+          },
+          "3": {
+            "mean_wait_min": 13.730749002456259,
+            "p90_wait_min": 26.930922021988795,
+            "lwbs_rate": 0.02183705278752845
+          },
+          "4": {
+            "mean_wait_min": 24.951254118080225,
+            "p90_wait_min": 61.699454586973374,
+            "lwbs_rate": 0.058210822820583964
+          },
+          "5": {
+            "mean_wait_min": 24.833894338731785,
+            "p90_wait_min": 66.17432539726025,
+            "lwbs_rate": 0.07718355177005794
+          }
+        }
+      },
+      {
+        "doctors": 10,
+        "nurses": 6,
+        "beds": 26,
+        "policy": "shortest_service",
+        "mean_wait_min": 11.971550330389631,
+        "mean_wait_std": 2.3990484524114772,
+        "p90_wait_min": 18.30432951268933,
+        "lwbs_rate": 0.02025076525059163,
+        "doctor_utilization": 0.5314274556875918,
+        "nurse_utilization": 0.43077123836912784,
+        "bed_utilization": 0.5009955711775088,
+        "n_patients_per_run": 896.8,
+        "objective": 209.84836482248272,
+        "by_acuity": {
+          "1": {
+            "mean_wait_min": 7.476204138259833,
+            "p90_wait_min": 11.401239903327589,
+            "lwbs_rate": 0.0044444444444444444
+          },
+          "2": {
+            "mean_wait_min": 8.431790235095477,
+            "p90_wait_min": 13.75858825304267,
+            "lwbs_rate": 0.008334972311746316
+          },
+          "3": {
+            "mean_wait_min": 11.481080959246551,
+            "p90_wait_min": 21.038902217833325,
+            "lwbs_rate": 0.015950973693339855
+          },
+          "4": {
+            "mean_wait_min": 20.19038200408201,
+            "p90_wait_min": 49.30581172432043,
+            "lwbs_rate": 0.04406915231780606
+          },
+          "5": {
+            "mean_wait_min": 21.44135697331141,
+            "p90_wait_min": 55.28352427565401,
+            "lwbs_rate": 0.06970456017341928
+          }
+        }
+      },
+      {
+        "doctors": 9,
+        "nurses": 6,
+        "beds": 26,
+        "policy": "shortest_service",
+        "mean_wait_min": 16.589108325819588,
+        "mean_wait_std": 3.279058830314892,
+        "p90_wait_min": 27.05246096896907,
+        "lwbs_rate": 0.0295672275226734,
+        "doctor_utilization": 0.5842478211393847,
+        "nurse_utilization": 0.42741829510875184,
+        "bed_utilization": 0.4959888253892727,
+        "n_patients_per_run": 896.8,
+        "objective": 209.9266310635379,
+        "by_acuity": {
+          "1": {
+            "mean_wait_min": 8.400710131320086,
+            "p90_wait_min": 14.031161297008026,
+            "lwbs_rate": 0.0044444444444444444
+          },
+          "2": {
+            "mean_wait_min": 9.255329224215798,
+            "p90_wait_min": 16.43814743214002,
+            "lwbs_rate": 0.01040673262501469
+          },
+          "3": {
+            "mean_wait_min": 16.593043683959497,
+            "p90_wait_min": 32.881921223351796,
+            "lwbs_rate": 0.027291957972853186
+          },
+          "4": {
+            "mean_wait_min": 32.864715227138596,
+            "p90_wait_min": 105.87971876236243,
+            "lwbs_rate": 0.06252736958317388
+          },
+          "5": {
+            "mean_wait_min": 30.73808292755559,
+            "p90_wait_min": 80.11064431683602,
+            "lwbs_rate": 0.09331938315179096
+          }
+        }
+      },
+      {
+        "doctors": 9,
+        "nurses": 5,
+        "beds": 26,
+        "policy": "shortest_service",
+        "mean_wait_min": 18.687313104966897,
+        "mean_wait_std": 3.225955302799722,
+        "p90_wait_min": 31.852710389289843,
+        "lwbs_rate": 0.03514949210427937,
+        "doctor_utilization": 0.5821507000171617,
+        "nurse_utilization": 0.5112475844049292,
+        "bed_utilization": 0.4931198742741242,
+        "n_patients_per_run": 896.8,
+        "objective": 210.24549184525782,
+        "by_acuity": {
+          "1": {
+            "mean_wait_min": 8.819870320045379,
+            "p90_wait_min": 15.575295097276761,
+            "lwbs_rate": 0.0044444444444444444
+          },
+          "2": {
+            "mean_wait_min": 9.789478531330348,
+            "p90_wait_min": 17.355436750210785,
+            "lwbs_rate": 0.01113840698336386
+          },
+          "3": {
+            "mean_wait_min": 17.78279771364617,
+            "p90_wait_min": 36.737040969751185,
+            "lwbs_rate": 0.03148235782086102
+          },
+          "4": {
+            "mean_wait_min": 39.43675169064297,
+            "p90_wait_min": 122.08421494983335,
+            "lwbs_rate": 0.07622456180371694
+          },
+          "5": {
+            "mean_wait_min": 40.23338548663869,
+            "p90_wait_min": 90.04976144225472,
+            "lwbs_rate": 0.11844818877239986
+          }
+        }
+      },
+      {
+        "doctors": 10,
+        "nurses": 6,
+        "beds": 26,
+        "policy": "fcfs",
+        "mean_wait_min": 12.463221061565973,
+        "mean_wait_std": 2.211329955676008,
+        "p90_wait_min": 21.109712572415486,
+        "lwbs_rate": 0.020692476177014113,
+        "doctor_utilization": 0.5305371737648652,
+        "nurse_utilization": 0.4305560043692672,
+        "bed_utilization": 0.5007570114751662,
+        "n_patients_per_run": 896.8,
+        "objective": 211.8752403614489,
+        "by_acuity": {
+          "1": {
+            "mean_wait_min": 7.783351701179621,
+            "p90_wait_min": 11.764638303401838,
+            "lwbs_rate": 0.0044444444444444444
+          },
+          "2": {
+            "mean_wait_min": 8.5016070815537,
+            "p90_wait_min": 14.758522995849859,
+            "lwbs_rate": 0.009056993972396135
+          },
+          "3": {
+            "mean_wait_min": 12.204323503836251,
+            "p90_wait_min": 26.650756862565437,
+            "lwbs_rate": 0.017557035138429503
+          },
+          "4": {
+            "mean_wait_min": 21.186807211442016,
+            "p90_wait_min": 57.17443294161269,
+            "lwbs_rate": 0.04081212157876093
+          },
+          "5": {
+            "mean_wait_min": 21.58049337230354,
+            "p90_wait_min": 51.00640659453772,
+            "lwbs_rate": 0.07005470022944169
+          }
+        }
+      }
+    ],
+    "n_configurations_evaluated": 120,
+    "mean_wait_change_pct_vs_baseline": -52.09498810148098
+  },
+  "charts": [
+    "arrivals_by_hour.png",
+    "forecast_vs_actual.png",
+    "wait_by_acuity.png",
+    "optimization_objective.png"
+  ]
+}
