@@ -3,131 +3,283 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MedQueue AI — ED Patient Flow Dashboard</title>
+<title>MedQueue AI — ED Patient Flow Command Centre</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M26 14h12v12h12v12H38v12H26V38H14V26h12z' fill='white'/%3E%3C/svg%3E">
 <style>
-  body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
-  header{padding:16px 24px;background:#1e293b}
-  h1{margin:0;font-size:22px} .sub{color:#94a3b8;font-size:13px;margin-top:4px}
-  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;padding:16px}
-  .card{background:#1e293b;border-radius:12px;padding:16px}
-  .card h2{margin:0 0 12px;font-size:16px;color:#7dd3fc}
-  .big{font-size:34px;font-weight:700}
-  .row{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}
-  .alert{background:#7f1d1d;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
-  .ok{background:#14532d}
-  label{font-size:13px;display:block;margin-top:10px}
-  input[type=range]{width:100%}
-  button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;margin-top:12px}
-  canvas{width:100%;height:180px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  td,th{padding:4px 6px;border-bottom:1px solid #334155;text-align:left}
-  .note{color:#94a3b8;font-size:12px}
+  :root{--bg:#070d1a;--panel:#0e1830;--panel2:#12203f;--line:#1e3358;--text:#e8eefc;
+    --muted:#93a5c9;--cyan:#22d3ee;--blue:#3b82f6;--green:#34d399;--amber:#fbbf24;--red:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--text);
+    background:radial-gradient(1100px 500px at 85% -10%,#14305f 0%,transparent 60%),
+               radial-gradient(900px 450px at -10% 0%,#0b2e3d 0%,transparent 55%),var(--bg);
+    min-height:100vh}
+  header{padding:26px 32px 18px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .brand{display:flex;gap:16px;align-items:center}
+  .logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:28px;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));box-shadow:0 10px 30px rgba(34,211,238,.35)}
+  h1{margin:0;font-size:30px;letter-spacing:.3px}
+  h1 .ai{background:linear-gradient(90deg,var(--cyan),#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:4px;max-width:640px;line-height:1.5}
+  .live{display:flex;align-items:center;gap:10px;background:rgba(52,211,153,.12);
+    border:1px solid rgba(52,211,153,.45);color:#a7f3d0;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;padding:6px 32px 4px}
+  .kpi{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:18px;padding:18px 20px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.4px}
+  .kpi .value{font-size:40px;font-weight:800;margin:6px 0 2px}
+  .kpi .hint{color:var(--muted);font-size:12.5px}
+  .kpi.cyan .value{color:var(--cyan)} .kpi.green .value{color:var(--green)}
+  .kpi.amber .value{color:var(--amber)} .kpi.red .value{color:var(--red)}
+  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;padding:16px 32px 8px}
+  .card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:18px;padding:20px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .desc{color:var(--muted);font-size:12.5px;margin-bottom:14px;line-height:1.5}
+  .acuity-row{display:grid;grid-template-columns:118px 1fr 34px;gap:12px;align-items:center;padding:7px 0;font-size:13.5px}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px;color:#08111f}
+  .a1{background:#f87171}.a2{background:#fb923c}.a3{background:#facc15}.a4{background:#4ade80}.a5{background:#38bdf8}
+  .bar{height:14px;background:#0a1428;border-radius:999px;overflow:hidden}
+  .bar>div{height:100%;border-radius:999px;transition:width .8s ease}
+  .row{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px dashed rgba(147,165,201,.18)}
+  .row:last-child{border-bottom:0}
+  .alert{background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.5);color:#fecaca;
+    border-radius:12px;padding:11px 14px;margin:8px 0;font-size:13.5px;line-height:1.45}
+  .alert.ok{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.5);color:#a7f3d0}
+  canvas{width:100%;height:210px}
+  .wait-row{display:grid;grid-template-columns:86px 1fr 128px;gap:12px;align-items:center;padding:7px 0;font-size:13px}
+  .wait-row .range{color:var(--muted);text-align:right}
+  label{font-size:13.5px;display:block;margin-top:14px;color:var(--muted)}
+  label b{color:var(--text);float:right;font-size:15px}
+  input[type=range]{width:100%;accent-color:var(--cyan);height:26px;cursor:pointer}
+  button{width:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));color:#04121f;border:0;
+    border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;margin-top:16px;
+    box-shadow:0 10px 24px rgba(59,130,246,.35);transition:transform .15s}
+  button:hover{transform:translateY(-1px)}
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .result{background:#0a1428;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .result .v{font-size:24px;font-weight:800;color:var(--cyan)}
+  .result .l{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:9px 8px;border-bottom:1px solid rgba(147,165,201,.18);text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+  td.rec{color:var(--green);font-weight:800}
+  .delta{display:inline-block;background:rgba(52,211,153,.15);color:#a7f3d0;border:1px solid rgba(52,211,153,.5);
+    padding:5px 12px;border-radius:999px;font-weight:700;font-size:13px;margin-top:12px}
+  .note{color:var(--muted);font-size:12px;line-height:1.55;margin-top:10px}
+  footer{padding:14px 32px 30px;color:var(--muted);font-size:12.5px;line-height:1.6}
+  footer b{color:var(--text)}
+  @media(max-width:640px){header,.kpis,main,footer{padding-left:16px;padding-right:16px}h1{font-size:24px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>MedQueue AI — Emergency Department Patient Flow</h1>
-  <div class="sub">Simulated live demo · acuity priority is never overridden by ML ·
-  recommendations require staff approval · clock <span id="clock">--:--</span></div>
+  <div class="brand">
+    <div class="logo">✚</div>
+    <div>
+      <h1>MedQueue <span class="ai">AI</span></h1>
+      <div class="sub">Emergency Department patient-flow command centre — ML arrival forecasting,
+      waiting-time prediction, discrete-event simulation &amp; staffing optimisation.</div>
+    </div>
+  </div>
+  <div class="live"><span class="dot"></span> LIVE SIMULATION · <span id="clock">--:--</span></div>
 </header>
+
+<section class="kpis">
+  <div class="kpi cyan"><div class="label">Patients waiting</div><div class="value" id="queueTotal">–</div><div class="hint">in queue right now</div></div>
+  <div class="kpi amber"><div class="label">Beds occupied</div><div class="value" id="bedsKpi">–</div><div class="hint" id="bedsHint">of total beds</div></div>
+  <div class="kpi green"><div class="label">Treated today</div><div class="value" id="treated">–</div><div class="hint">completed treatment</div></div>
+  <div class="kpi red"><div class="label">Left without being seen</div><div class="value" id="lwbs">–</div><div class="hint">LWBS today</div></div>
+</section>
+
 <main>
-  <section class="card"><h2>Queue now</h2>
-    <div class="big" id="queueTotal">–</div><div class="note">patients waiting for treatment</div>
+  <section class="card">
+    <h2>Queue by acuity</h2>
+    <div class="desc">Acuity 1 is most urgent. Priority is set by triage acuity and is
+    <b>never overridden by ML</b> — optimisation only reorders within the same acuity.</div>
     <div id="queueByAcuity"></div>
-    <div class="row"><span>In treatment / beds occupied</span><b id="beds">–</b></div>
-    <div class="row"><span>Doctors / nurses on</span><b id="staff">–</b></div>
-    <div class="row"><span>Treated today</span><b id="treated">–</b></div>
-    <div class="row"><span>Left without being seen today</span><b id="lwbs">–</b></div>
+    <div class="row"><span>Doctors / nurses on shift</span><b id="staff">–</b></div>
+    <div class="row"><span>In treatment now</span><b id="inTreatment">–</b></div>
   </section>
-  <section class="card"><h2>Bottleneck alerts</h2><div id="alerts"></div>
-    <h2 style="margin-top:18px">Predicted wait for a new patient</h2>
-    <div id="waitTable"></div>
-  </section>
-  <section class="card"><h2>Next 12 hours — arrival forecast</h2>
-    <canvas id="forecastChart" width="640" height="360"></canvas>
+
+  <section class="card">
+    <h2>Next 12 hours — arrival forecast</h2>
+    <div class="desc">Gradient-boosting forecast of hourly patient arrivals, so staffing can be
+    planned <i>before</i> the surge arrives.</div>
+    <canvas id="forecastChart" width="680" height="420"></canvas>
     <div class="note" id="forecastSource"></div>
   </section>
-  <section class="card"><h2>What-if simulation</h2>
-    <label>Doctors: <b id="dVal">8</b><input type="range" id="doctors" min="4" max="14" value="8"></label>
-    <label>Nurses: <b id="nVal">6</b><input type="range" id="nurses" min="3" max="12" value="6"></label>
-    <label>Beds: <b id="bVal">30</b><input type="range" id="bedsSlider" min="15" max="50" value="30"></label>
-    <label>Surge multiplier: <b id="sVal">1.0</b><input type="range" id="surge" min="0.5" max="2.5" step="0.1" value="1"></label>
-    <button id="runWhatif">Re-run simulation</button>
-    <div id="whatifOut" style="margin-top:10px"></div>
+
+  <section class="card">
+    <h2>Predicted wait for a new patient</h2>
+    <div class="desc">ML estimate from current queue, beds, staffing and time of day,
+    with a 10–90% uncertainty range.</div>
+    <div id="waitTable"></div>
+    <h2 style="margin-top:20px">Bottleneck alerts</h2>
+    <div id="alerts"></div>
   </section>
-  <section class="card"><h2>Optimisation recommendation</h2><div id="optOut">Loading…</div></section>
+
+  <section class="card">
+    <h2>What-if simulator</h2>
+    <div class="desc">Drag the sliders and re-run the discrete-event simulation to see how
+    staffing and surges change waiting times.</div>
+    <label>Doctors <b id="dVal">8</b><input type="range" id="doctors" min="4" max="14" value="8"></label>
+    <label>Nurses <b id="nVal">6</b><input type="range" id="nurses" min="3" max="12" value="6"></label>
+    <label>Beds <b id="bVal">30</b><input type="range" id="bedsSlider" min="15" max="50" value="30"></label>
+    <label>Arrival surge × <b id="sVal">1.0</b><input type="range" id="surge" min="0.5" max="2.5" step="0.1" value="1"></label>
+    <button id="runWhatif">▶&nbsp; Re-run simulation</button>
+    <div id="whatifOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>Optimisation recommendation</h2>
+    <div class="desc">Best staffing found by searching 120 configurations in simulation on
+    identical arrival streams, balancing waits, LWBS and staffing cost.</div>
+    <div id="optOut">Loading…</div>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <div class="desc" style="font-size:13.5px;color:var(--text);line-height:1.9">
+      ① <b>Forecast</b> hourly arrivals (gradient boosting vs historical baseline)<br>
+      ② <b>Predict</b> each patient's wait with an uncertainty interval<br>
+      ③ <b>Simulate</b> triage → queue → treatment → discharge, incl. LWBS<br>
+      ④ <b>Optimise</b> doctors / nurses / beds + within-acuity policy<br>
+      ⑤ <b>Recommend</b> — always subject to staff approval
+    </div>
+    <div class="note">Trained on calibrated synthetic ED data (180 days, 26,354 patients).
+    The open MIMIC-IV-ED demo was used for calibration only; full MIMIC-IV-ED requires
+    PhysioNet credentialing and was not used.</div>
+  </section>
 </main>
+
+<footer>
+  <b>Clinical safety:</b> triage priority is determined by acuity and is never overridden by ML.
+  Recommendations are decision support for staff, not automated clinical decisions. ·
+  Simulated live demo — not connected to a real hospital feed.
+</footer>
+
 <script>
 const $ = id => document.getElementById(id);
+const ACUITY_COLORS = {1:'#f87171',2:'#fb923c',3:'#facc15',4:'#4ade80',5:'#38bdf8'};
+const ACUITY_NAMES = {1:'Resuscitation',2:'Emergent',3:'Urgent',4:'Less urgent',5:'Non-urgent'};
 async function getJSON(url){ const r = await fetch(url); return r.json(); }
+
 async function refreshState(){
   const s = await getJSON('/api/state');
   $('clock').textContent = s.simulated_clock;
   $('queueTotal').textContent = s.queue_total;
-  $('queueByAcuity').innerHTML = Object.entries(s.queue_by_acuity)
-    .map(([a,n])=>`<div class="row"><span>Acuity ${a}</span><b>${n}</b></div>`).join('');
-  $('beds').textContent = `${s.beds_occupied} / ${s.beds_total}`;
-  $('staff').textContent = `${s.doctors_on} / ${s.nurses_on}`;
+  $('bedsKpi').textContent = s.beds_occupied;
+  $('bedsHint').textContent = `of ${s.beds_total} beds (${Math.round(100*s.beds_occupied/s.beds_total)}% full)`;
   $('treated').textContent = s.treated_today;
   $('lwbs').textContent = s.lwbs_today;
-  $('alerts').innerHTML = s.alerts.map(a=>
-    `<div class="alert ${a.startsWith('No bottleneck')?'ok':''}">${a}</div>`).join('');
+  $('staff').textContent = `${s.doctors_on} doctors · ${s.nurses_on} nurses`;
+  $('inTreatment').textContent = s.in_treatment;
+  const maxQ = Math.max(...Object.values(s.queue_by_acuity), 1);
+  $('queueByAcuity').innerHTML = Object.entries(s.queue_by_acuity).map(([a,n]) =>
+    `<div class="acuity-row">
+       <span><span class="pill a${a}">Acuity ${a}</span></span>
+       <div class="bar"><div style="width:${100*n/maxQ}%;background:${ACUITY_COLORS[a]}"></div></div>
+       <b>${n}</b>
+     </div>
+     <div style="color:var(--muted);font-size:11.5px;margin:-4px 0 2px 130px">${ACUITY_NAMES[a]}</div>`).join('');
+  $('alerts').innerHTML = s.alerts.map(a =>
+    `<div class="alert ${a.startsWith('No bottleneck') ? 'ok' : ''}">${a.startsWith('No bottleneck') ? '✓' : '⚠'} ${a}</div>`).join('');
 }
+
 async function refreshWaits(){
-  let rows = '<table><tr><th>Acuity</th><th>Predicted wait</th><th>10–90% range</th></tr>';
-  for (let a=1;a<=5;a++){
-    const w = await getJSON('/api/predict-wait?acuity='+a);
-    rows += `<tr><td>${a}</td><td>${w.predicted_wait_min} min</td><td>${w.interval_10_90_min[0]}–${w.interval_10_90_min[1]} min</td></tr>`;
-  }
-  $('waitTable').innerHTML = rows + '</table>';
+  let html = '';
+  const waits = [];
+  for (let a = 1; a <= 5; a++) waits.push(await getJSON('/api/predict-wait?acuity=' + a));
+  const maxW = Math.max(...waits.map(w => w.interval_10_90_min[1]), 1);
+  html = waits.map(w =>
+    `<div class="wait-row">
+       <span><span class="pill a${w.acuity}">Acuity ${w.acuity}</span></span>
+       <div class="bar"><div style="width:${100*w.predicted_wait_min/maxW}%;background:${ACUITY_COLORS[w.acuity]}"></div></div>
+       <span class="range"><b style="color:var(--text)">${w.predicted_wait_min} min</b><br>${w.interval_10_90_min[0]}–${w.interval_10_90_min[1]} min</span>
+     </div>`).join('');
+  $('waitTable').innerHTML = html;
 }
+
 async function refreshForecast(){
   const f = await getJSON('/api/forecast?hours=12');
-  $('forecastSource').textContent = 'Source: ' + f.source;
+  $('forecastSource').textContent = 'Source: ' + f.source + ' · bars = predicted arrivals per hour';
   const c = $('forecastChart'), ctx = c.getContext('2d');
-  ctx.clearRect(0,0,c.width,c.height);
-  const data = f.forecast, max = Math.max(...data.map(d=>d.predicted_arrivals),1);
-  const bw = c.width/data.length;
-  data.forEach((d,i)=>{
-    const h = (d.predicted_arrivals/max)*(c.height-50);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(i*bw+4, c.height-30-h, bw-8, h);
-    ctx.fillStyle = '#e2e8f0'; ctx.font = '11px system-ui'; ctx.textAlign='center';
-    ctx.fillText(d.predicted_arrivals, i*bw+bw/2, c.height-35-h);
-    ctx.fillText(d.time.slice(4), i*bw+bw/2, c.height-12);
+  const W = c.width, H = c.height, padB = 44, padT = 34;
+  ctx.clearRect(0, 0, W, H);
+  const data = f.forecast, max = Math.max(...data.map(d => d.predicted_arrivals), 1) * 1.15;
+  const bw = W / data.length;
+  // gridlines
+  ctx.strokeStyle = 'rgba(147,165,201,.18)'; ctx.lineWidth = 1;
+  for (let g = 1; g <= 3; g++){
+    const y = padT + (H - padB - padT) * g / 4;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  const pts = data.map((d, i) => [i * bw + bw / 2, H - padB - (d.predicted_arrivals / max) * (H - padB - padT)]);
+  // bars with gradient
+  data.forEach((d, i) => {
+    const h = (d.predicted_arrivals / max) * (H - padB - padT);
+    const grad = ctx.createLinearGradient(0, H - padB - h, 0, H - padB);
+    grad.addColorStop(0, '#22d3ee'); grad.addColorStop(1, 'rgba(59,130,246,.25)');
+    ctx.fillStyle = grad;
+    const x = i * bw + 7, w = bw - 14, y = H - padB - h, r = 7;
+    ctx.beginPath();
+    ctx.moveTo(x, H - padB); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, H - padB); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8eefc'; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(d.predicted_arrivals, i * bw + bw / 2, y - 9);
+    ctx.fillStyle = '#93a5c9'; ctx.font = '15px system-ui';
+    ctx.fillText(d.time.slice(4), i * bw + bw / 2, H - 14);
   });
+  // trend line
+  ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 3; ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.stroke();
+  ctx.fillStyle = '#c7d2fe';
+  pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill(); });
 }
+
 async function refreshOpt(){
   const o = await getJSON('/api/optimization');
   if (o.error){ $('optOut').textContent = o.error; return; }
-  const b=o.baseline, r=o.recommended;
+  const b = o.baseline, r = o.recommended;
   $('optOut').innerHTML =
    `<table><tr><th></th><th>Baseline</th><th>Recommended</th></tr>
-    <tr><td>Doctors/nurses/beds</td><td>${b.doctors}/${b.nurses}/${b.beds}</td><td><b>${r.doctors}/${r.nurses}/${r.beds}</b></td></tr>
-    <tr><td>Within-acuity policy</td><td>${b.policy}</td><td>${r.policy}</td></tr>
-    <tr><td>Mean wait</td><td>${b.mean_wait_min.toFixed(1)} min</td><td>${r.mean_wait_min.toFixed(1)} min</td></tr>
-    <tr><td>p90 wait</td><td>${b.p90_wait_min.toFixed(1)} min</td><td>${r.p90_wait_min.toFixed(1)} min</td></tr>
-    <tr><td>LWBS</td><td>${(100*b.lwbs_rate).toFixed(2)}%</td><td>${(100*r.lwbs_rate).toFixed(2)}%</td></tr></table>
-    <div class="note">Mean-wait change ${o.mean_wait_change_pct_vs_baseline.toFixed(1)}% in simulation on identical arrival streams.</div>`;
+    <tr><td>Doctors / nurses / beds</td><td>${b.doctors} / ${b.nurses} / ${b.beds}</td><td class="rec">${r.doctors} / ${r.nurses} / ${r.beds}</td></tr>
+    <tr><td>Within-acuity policy</td><td>${b.policy}</td><td class="rec">${r.policy.replace('_',' ')}</td></tr>
+    <tr><td>Mean wait</td><td>${b.mean_wait_min.toFixed(1)} min</td><td class="rec">${r.mean_wait_min.toFixed(1)} min</td></tr>
+    <tr><td>p90 wait</td><td>${b.p90_wait_min.toFixed(1)} min</td><td class="rec">${r.p90_wait_min.toFixed(1)} min</td></tr>
+    <tr><td>LWBS rate</td><td>${(100*b.lwbs_rate).toFixed(2)}%</td><td class="rec">${(100*r.lwbs_rate).toFixed(2)}%</td></tr></table>
+    <span class="delta">▼ Mean wait ${Math.abs(o.mean_wait_change_pct_vs_baseline).toFixed(1)}% in simulation</span>
+    <div class="note">Compared on identical arrival streams across multiple seeds.
+    Final staffing decisions always require staff approval.</div>`;
 }
-for (const [id,out] of [['doctors','dVal'],['nurses','nVal'],['bedsSlider','bVal'],['surge','sVal']])
-  $(id).addEventListener('input', e=> $(out).textContent = e.target.value);
-$('runWhatif').addEventListener('click', async ()=>{
-  $('whatifOut').textContent = 'Simulating…';
-  const r = await fetch('/api/whatif',{method:'POST',headers:{'Content-Type':'application/json'},
+
+for (const [id, out] of [['doctors','dVal'],['nurses','nVal'],['bedsSlider','bVal'],['surge','sVal']])
+  $(id).addEventListener('input', e => $(out).textContent = e.target.value);
+
+$('runWhatif').addEventListener('click', async () => {
+  $('whatifOut').innerHTML = '<div class="note">Simulating 3 days of patient flow…</div>';
+  const r = await fetch('/api/whatif', {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({doctors:+$('doctors').value, nurses:+$('nurses').value,
       beds:+$('bedsSlider').value, surge:+$('surge').value})});
   const j = await r.json(), x = j.result;
   $('whatifOut').innerHTML =
-    `<div class="row"><span>Mean wait</span><b>${x.mean_wait_min.toFixed(1)} min</b></div>
-     <div class="row"><span>p90 wait</span><b>${x.p90_wait_min.toFixed(1)} min</b></div>
-     <div class="row"><span>LWBS rate</span><b>${(100*x.lwbs_rate).toFixed(2)}%</b></div>
-     <div class="row"><span>Doctor utilisation</span><b>${(100*x.doctor_utilization).toFixed(1)}%</b></div>
+    `<div class="result-grid">
+       <div class="result"><div class="v">${x.mean_wait_min.toFixed(1)} min</div><div class="l">Mean wait</div></div>
+       <div class="result"><div class="v">${x.p90_wait_min.toFixed(1)} min</div><div class="l">p90 wait</div></div>
+       <div class="result"><div class="v">${(100*x.lwbs_rate).toFixed(2)}%</div><div class="l">LWBS rate</div></div>
+       <div class="result"><div class="v">${(100*x.doctor_utilization).toFixed(0)}%</div><div class="l">Doctor utilisation</div></div>
+     </div>
      <div class="note">${j.note}</div>`;
 });
+
 refreshState(); refreshWaits(); refreshForecast(); refreshOpt();
 setInterval(refreshState, 2000);
 setInterval(refreshWaits, 15000);
+setInterval(refreshForecast, 60000);
 </script>
 </body>
 </html>
